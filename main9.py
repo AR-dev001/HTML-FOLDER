@@ -6,7 +6,7 @@ from groq import generate_response
 from main8 import explain_image, is_safe
 
 
-MATH_SYSTEM = """You are a Math Mastermind.
+MATH_SYSTEM = """You are Math Genie, a friendly and patient math tutor.
 Solve with clear step-by-step reasoning, correct notation, and a final answer.
 Verify when possible; mention an alternative method briefly if relevant."""
 
@@ -32,6 +32,23 @@ def math_answer(problem: str, level: str) -> str:
     )
 
 
+def word_answer(word: str) -> str:
+    prompt = (
+        "You are Word Wizard, a friendly vocabulary tutor. Explain the word "
+        "in simple language, give one short example sentence, and provide "
+        "exactly two synonyms. Use this format:\n"
+        "Meaning: ...\n"
+        "Example: ...\n"
+        "Synonyms: ..., ...\n\n"
+        f"Word: {word}"
+    )
+    return generate_response(
+        prompt,
+        temperature=0.3,
+        max_tokens=512,
+    )
+
+
 def export_txt(history: list[dict[str, str]]) -> io.BytesIO:
     text = "".join(
         f"Q{i}: {item['question']}\nA{i}: {item['answer']}\n\n"
@@ -43,7 +60,7 @@ def export_txt(history: list[dict[str, str]]) -> io.BytesIO:
 
 
 def run_ai_teaching_assistant() -> None:
-    st.title("AI Teaching Assistant")
+    st.title("Study Buddy")
     st.session_state.setdefault("history_ata", [])
 
     question = st.text_input("Enter your question:", key="q_ata")
@@ -77,7 +94,7 @@ def run_ai_teaching_assistant() -> None:
 
 
 def run_math_mastermind() -> None:
-    st.title("Math Mastermind")
+    st.title("Math Genie")
     st.session_state.setdefault("history_mm", [])
     st.session_state.setdefault("k_mm", 0)
 
@@ -91,7 +108,7 @@ def run_math_mastermind() -> None:
         solve = input_column.form_submit_button("Solve", use_container_width=True)
         level = level_column.selectbox(
             "Level",
-            ["Basic", "Intermediate", "Advanced"],
+            ["Curious Beginner", "Growing Thinker", "Problem-Solving Pro"],
             index=1,
         )
 
@@ -127,9 +144,44 @@ def run_math_mastermind() -> None:
         st.markdown("### Solution History")
         for index, item in enumerate(st.session_state.history_mm, start=1):
             st.markdown(
-                f"**Problem {index}** ({item['level']}): "
+                f"**Problem {index}** · {item['level']}: "
                 f"{item['question']}"
             )
+            st.markdown(item["answer"])
+
+
+def run_word_wizard() -> None:
+    st.title("Word Wizard")
+    st.write("Learn a word's meaning, see it in a sentence, and find synonyms.")
+    st.session_state.setdefault("history_ww", [])
+
+    word = st.text_input("Enter a word:", key="word_ww")
+    if st.button("Explain word", key="explain_ww"):
+        word = word.strip()
+        if not word:
+            st.warning("Enter a word first.")
+        else:
+            with st.spinner("Looking up the word..."):
+                answer = word_answer(word)
+            st.session_state.history_ww.insert(
+                0,
+                {"question": word, "answer": answer},
+            )
+
+    if st.session_state.history_ww:
+        st.download_button(
+            "Export word history",
+            data=export_txt(st.session_state.history_ww),
+            file_name="word-wizard.txt",
+            mime="text/plain",
+        )
+        if st.button("Clear word history", key="clear_ww"):
+            st.session_state.history_ww = []
+            st.rerun()
+
+        st.markdown("### Word History")
+        for index, item in enumerate(st.session_state.history_ww, start=1):
+            st.markdown(f"**Word {index}:** {item['question']}")
             st.markdown(item["answer"])
 
 
@@ -185,23 +237,25 @@ def run_snap_and_explain() -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="AI Study Assistant",
+        page_title="My AI Toolbox",
         page_icon=":robot_face:",
         layout="centered",
     )
-    st.sidebar.title("Choose AI Feature")
+    st.sidebar.title("My AI Toolbox")
     option = st.sidebar.selectbox(
-        "Feature",
-        ["AI Teaching Assistant", "Math Mastermind", "Snap & Explain"],
+        "Choose a tool",
+        ["Study Buddy", "Math Genie", "Snap & Explain", "Word Wizard"],
         label_visibility="collapsed",
     )
 
-    if option == "AI Teaching Assistant":
+    if option == "Study Buddy":
         run_ai_teaching_assistant()
-    elif option == "Math Mastermind":
+    elif option == "Math Genie":
         run_math_mastermind()
-    else:
+    elif option == "Snap & Explain":
         run_snap_and_explain()
+    else:
+        run_word_wizard()
 
 
 if __name__ == "__main__":
